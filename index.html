@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Endeis">
+<title>Endeis</title>
+<style>
+  :root{
+    --primary:#0f766e; --primary-2:#14b8a6; --primary-light:#ccfbf1;
+    --bg:#f1f5f4; --card:#ffffff; --text:#1e293b; --muted:#64748b;
+    --border:#e2e8f0; --danger:#dc2626; --warn:#f59e0b; --ok:#16a34a;
+    --radius:16px;
+    --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1414; --card:#142221; --text:#e2e8f0; --muted:#94a3b8; --border:#24403d; --primary-light:#123b37; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); font-size:16px;
+    min-height:100vh; overscroll-behavior-y:contain;
+  }
+  .app{max-width:600px; margin:0 auto; min-height:100vh; padding-bottom:calc(90px + var(--safe-bottom));}
+  header.top{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(135deg,var(--primary),var(--primary-2));
+    color:#fff; padding:calc(14px + var(--safe-top)) 16px 14px;
+    display:flex; align-items:center; gap:10px;
+    box-shadow:0 2px 10px rgba(0,0,0,.12);
+  }
+  header.top h1{font-size:1.25rem; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  header.top .logo{font-weight:800; letter-spacing:.5px; font-size:1.4rem;}
+  .icon-btn{
+    background:rgba(255,255,255,.18); border:none; color:#fff; width:42px; height:42px;
+    border-radius:12px; font-size:1.2rem; display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .icon-btn:active{transform:scale(.94);}
+  main{padding:14px;}
+  .card{background:var(--card); border-radius:var(--radius); padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); border:1px solid var(--border);}
+  .trip-card{cursor:pointer; transition:transform .1s;}
+  .trip-card:active{transform:scale(.98);}
+  .trip-card h3{margin:0 0 4px; font-size:1.1rem;}
+  .muted{color:var(--muted); font-size:.9rem;}
+  .row{display:flex; align-items:center; gap:8px;}
+  .between{justify-content:space-between;}
+  .badge{display:inline-block; padding:3px 10px; border-radius:999px; font-size:.75rem; font-weight:600; background:var(--primary-light); color:var(--primary);}
+  .badge.idee{background:#ede9fe; color:#6d28d9;}
+  .badge.prep{background:#fef3c7; color:#b45309;}
+  .badge.reserve{background:#dcfce7; color:#15803d;}
+  .badge.termine{background:#e2e8f0; color:#475569;}
+  .progress{height:8px; background:var(--border); border-radius:999px; overflow:hidden; margin-top:10px;}
+  .progress > div{height:100%; background:var(--primary-2); border-radius:999px; transition:width .3s;}
+  .progress.over > div{background:var(--danger);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .stat{background:var(--bg); border-radius:12px; padding:10px 12px;}
+  .stat .label{font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;}
+  .stat .value{font-size:1.15rem; font-weight:700; margin-top:2px;}
+  .neg{color:var(--danger);} .pos{color:var(--ok);}
+  .section-title{font-size:.85rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:18px 4px 8px;}
+  .list-item{display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--border); cursor:pointer;}
+  .list-item:last-child{border-bottom:none;}
+  .list-item .emoji{font-size:1.4rem; width:36px; height:36px; display:flex; align-items:center; justify-content:center; background:var(--bg); border-radius:10px; flex-shrink:0;}
+  .list-item .grow{flex:1; min-width:0;}
+  .list-item .title{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .amount{text-align:right; font-weight:700; white-space:nowrap;}
+  .amount small{display:block; font-weight:400; color:var(--muted); font-size:.75rem;}
+  .cat-bar{margin:8px 0;}
+  .cat-bar .row{font-size:.9rem;}
+  .empty{text-align:center; padding:40px 20px; color:var(--muted);}
+  .empty .big{font-size:3rem; margin-bottom:8px;}
+  .fab{
+    position:fixed; right:max(18px, calc(50% - 282px)); bottom:calc(84px + var(--safe-bottom)); z-index:25;
+    width:60px; height:60px; border-radius:18px; border:none;
+    background:var(--primary); color:#fff; font-size:2rem; line-height:1;
+    box-shadow:0 6px 18px rgba(15,118,110,.45); cursor:pointer;
+  }
+  .fab.home{bottom:calc(24px + var(--safe-bottom));}
+  .fab:active{transform:scale(.92);}
+  nav.tabs{
+    position:fixed; bottom:0; left:0; right:0; z-index:20;
+    background:var(--card); border-top:1px solid var(--border);
+    display:flex; justify-content:center; padding-bottom:var(--safe-bottom);
+  }
+  nav.tabs .inner{display:flex; width:100%; max-width:600px;}
+  nav.tabs button{
+    flex:1; background:none; border:none; padding:10px 0 12px; color:var(--muted);
+    font-size:.72rem; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer;
+  }
+  nav.tabs button span{font-size:1.35rem;}
+  nav.tabs button.active{color:var(--primary);}
+  @media (prefers-color-scheme: dark){ nav.tabs button.active{color:var(--primary-2);} }
+  .day-header{display:flex; align-items:baseline; gap:8px; margin:18px 4px 8px;}
+  .day-header b{font-size:1rem;}
+  .timeline-item{display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;}
+  .timeline-item:last-child{border-bottom:none;}
+  .time{font-weight:700; color:var(--primary); min-width:48px; font-variant-numeric:tabular-nums;}
+  .maps-link{display:inline-block; margin-top:4px; font-size:.85rem; color:var(--primary-2); text-decoration:none;}
+  .check-item{display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--border);}
+  .check-item:last-child{border-bottom:none;}
+  .check-item input[type=checkbox]{width:24px; height:24px; accent-color:var(--primary); flex-shrink:0;}
+  .check-item.done .txt{text-decoration:line-through; color:var(--muted);}
+  .check-item .txt{flex:1;}
+  .del{background:none; border:none; color:var(--muted); font-size:1.1rem; padding:6px 8px; cursor:pointer;}
+  .add-row{display:flex; gap:8px;}
+  input,select,textarea{
+    width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--border);
+    background:var(--bg); color:var(--text); font-size:16px; font-family:inherit;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--primary-2); border-color:transparent;}
+  label{display:block; font-size:.82rem; font-weight:600; color:var(--muted); margin:12px 0 5px;}
+  .btn{
+    display:block; width:100%; padding:14px; border-radius:14px; border:none; font-size:1rem; font-weight:700;
+    background:var(--primary); color:#fff; cursor:pointer; margin-top:10px;
+  }
+  .btn.secondary{background:var(--bg); color:var(--text); border:1px solid var(--border);}
+  .btn.danger{background:transparent; color:var(--danger); border:1px solid var(--danger);}
+  .btn.small{width:auto; padding:13px 18px; margin:0;}
+  .btn:active{opacity:.85;}
+  .backdrop{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50; opacity:0; pointer-events:none; transition:opacity .2s;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:51; margin:0 auto; max-width:600px;
+    background:var(--card); border-radius:22px 22px 0 0; padding:10px 18px calc(18px + var(--safe-bottom));
+    max-height:90vh; overflow-y:auto; transform:translateY(105%); transition:transform .25s ease;
+  }
+  .sheet.open{transform:translateY(0);}
+  .sheet .handle{width:44px; height:5px; border-radius:3px; background:var(--border); margin:0 auto 10px;}
+  .sheet h2{margin:4px 0 6px; font-size:1.2rem;}
+  .toggle-row{display:flex; align-items:center; gap:10px; margin-top:14px;}
+  .toggle-row input{width:22px; height:22px; accent-color:var(--primary);}
+  .toggle-row label{margin:0; color:var(--text); font-size:.95rem;}
+  .toast{
+    position:fixed; left:50%; bottom:calc(100px + var(--safe-bottom)); transform:translateX(-50%) translateY(20px);
+    background:#1e293b; color:#fff; padding:10px 18px; border-radius:999px; font-size:.9rem; z-index:60;
+    opacity:0; transition:all .25s; pointer-events:none; white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .menu-list button{display:flex; align-items:center; gap:12px; width:100%; padding:15px 6px; background:none; border:none; border-bottom:1px solid var(--border); color:var(--text); font-size:1rem; text-align:left; cursor:pointer;}
+  .menu-list button:last-child{border-bottom:none;}
+  .hero{text-align:center; padding:6px 0 2px;}
+  .hero .count{font-size:2.2rem; font-weight:800; color:var(--primary);}
+  @media (prefers-color-scheme: dark){ .hero .count{color:var(--primary-2);} }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="backdrop" id="backdrop" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importData(event)">
+
+<script>
+/* ========= Endeis — budget & planification de voyages ========= */
+const STORAGE_KEY = 'endeis_data_v1';
+const CATEGORIES = [
+  {id:'transport', label:'Transport', emoji:'✈️'},
+  {id:'hebergement', label:'Hébergement', emoji:'🏨'},
+  {id:'nourriture', label:'Nourriture', emoji:'🍽️'},
+  {id:'activites', label:'Activités', emoji:'🎟️'},
+  {id:'shopping', label:'Shopping', emoji:'🛍️'},
+  {id:'admin', label:'Assurance / Visa', emoji:'📄'},
+  {id:'autre', label:'Autre', emoji:'📦'}
+];
+const STATUSES = {
+  idee:{label:'💡 Idée'}, prep:{label:'🛠️ En préparation'},
+  reserve:{label:'✅ Réservé'}, termine:{label:'🏁 Terminé'}
+};
+const CURRENCIES = ['EUR','USD','GBP','CHF','CAD','JPY','MAD','TND','THB','AUD'];
+const DEFAULT_CHECKLIST = [
+  'Passeport / carte d\'identité', 'Billets de transport', 'Réservations d\'hébergement',
+  'Assurance voyage', 'Carte bancaire + un peu d\'espèces', 'Chargeur et batterie externe',
+  'Adaptateur de prise', 'Médicaments', 'Copies des documents importants'
+];
+
+let state = load();
+let view = {screen:'home', tripId:null, tab:'budget'};
+
+/* ---------- Utilitaires ---------- */
+function uid(){ return new Date().getTime().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function num(v){ const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
+function money(v, cur){
+  try { return new Intl.NumberFormat('fr-FR',{style:'currency',currency:cur||'EUR',maximumFractionDigits:0}).format(v||0); }
+  catch(e){ return Math.round(v||0) + ' ' + (cur||''); }
+}
+function toDate(s){ return s ? new Date(s + 'T00:00:00') : null; }
+function fmtDate(s, opts){ const d = toDate(s); return d ? d.toLocaleDateString('fr-FR', opts || {day:'numeric', month:'short', year:'numeric'}) : ''; }
+function today(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function daysBetween(a, b){ return Math.round((b - a) / 86400000); }
+function tripDays(t){ if(!t.start || !t.end) return 0; return Math.max(1, daysBetween(toDate(t.start), toDate(t.end)) + 1); }
+function catOf(id){ return CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length-1]; }
+function getTrip(){ return state.trips.find(t => t.id === view.tripId); }
+
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); if(d && Array.isArray(d.trips)) return d; } catch(e){}
+  return {trips:[]};
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function totals(t){
+  let planned = 0, actual = 0;
+  t.expenses.forEach(e => { planned += num(e.planned); actual += num(e.actual); });
+  return {planned, actual};
+}
+
+function countdown(t){
+  if(!t.start) return '';
+  const now = today(), s = toDate(t.start), e = toDate(t.end || t.start);
+  const d = daysBetween(now, s);
+  if(d > 1) return `Départ dans ${d} jours`;
+  if(d === 1) return 'Départ demain !';
+  if(d === 0) return 'Départ aujourd\'hui !';
+  if(now <= e) return 'Voyage en cours 🌍';
+  return 'Voyage passé';
+}
+
+/* ---------- Rendu principal ---------- */
+function render(){
+  const app = document.getElementById('app');
+  if(view.screen === 'trip' && getTrip()) app.innerHTML = renderTrip(getTrip());
+  else { view.screen = 'home'; app.innerHTML = renderHome(); }
+  window.scrollTo(0, 0);
+}
+
+function renderHome(){
+  const trips = [...state.trips].sort((a,b) => (a.start||'9999').localeCompare(b.start||'9999'));
+  let html = `
+    <header class="top">
+      <div class="logo" style="flex:1">🧭 Endeis</div>
+      <button class="icon-btn" onclick="openMenu()" aria-label="Menu">⋮</button>
+    </header><main>`;
+  if(!trips.length){
+    html += `<div class="empty"><div class="big">🌍</div>
+      <h3>Aucun voyage pour l'instant</h3>
+      <p>Appuyez sur <b>+</b> pour créer votre premier projet de voyage.</p></div>`;
+  } else {
+    trips.forEach(t => {
+      const {planned, actual} = totals(t);
+      const used = Math.max(planned, actual);
+      const pct = t.budget > 0 ? Math.min(100, used / t.budget * 100) : 0;
+      const over = t.budget > 0 && used > t.budget;
+      html += `
+      <div class="card trip-card" onclick="openTrip('${t.id}')">
+        <div class="row between"><h3>${esc(t.name)}</h3><span class="badge ${t.status}">${STATUSES[t.status]?.label || ''}</span></div>
+        <div class="muted">📍 ${esc(t.destination || 'Destination à définir')}</div>
+        ${t.start ? `<div class="muted">📅 ${fmtDate(t.start)}${t.end ? ' → ' + fmtDate(t.end) : ''}</div>` : ''}
+        <div class="row between" style="margin-top:8px">
+          <span class="muted">${countdown(t)}</span>
+          <b>${money(used, t.currency)} / ${money(t.budget, t.currency)}</b>
+        </div>
+        <div class="progress ${over ? 'over' : ''}"><div style="width:${pct}%"></div></div>
+      </div>`;
+    });
+  }
+  html += `</main><button class="fab home" onclick="tripForm()" aria-label="Nouveau voyage">+</button>`;
+  return html;
+}
+
+function renderTrip(t){
+  const tabs = [
+    {id:'budget', icon:'💰', label:'Budget'},
+    {id:'programme', icon:'🗺️', label:'Programme'},
+    {id:'checklist', icon:'✅', label:'Checklist'},
+    {id:'infos', icon:'ℹ️', label:'Infos'}
+  ];
+  let content = '';
+  if(view.tab === 'budget') content = renderBudget(t);
+  else if(view.tab === 'programme') content = renderProgramme(t);
+  else if(view.tab === 'checklist') content = renderChecklist(t);
+  else content = renderInfos(t);
+
+  const fab = view.tab === 'budget' ? `<button class="fab" onclick="expenseForm()" aria-label="Ajouter une dépense">+</button>`
+            : view.tab === 'programme' ? `<button class="fab" onclick="itemForm()" aria-label="Ajouter une étape">+</button>` : '';
+
+  return `
+    <header class="top">
+      <button class="icon-btn" onclick="goHome()" aria-label="Retour">←</button>
+      <h1>${esc(t.name)}</h1>
+      <button class="icon-btn" onclick="tripForm('${t.id}')" aria-label="Modifier">✏️</button>
+    </header>
+    <main>${content}</main>
+    ${fab}
+    <nav class="tabs"><div class="inner">
+      ${tabs.map(x => `<button class="${view.tab === x.id ? 'active' : ''}" onclick="setTab('${x.id}')"><span>${x.icon}</span>${x.label}</button>`).join('')}
+    </div></nav>`;
+}
+
+/* ---------- Onglet Budget ---------- */
+function renderBudget(t){
+  const {planned, actual} = totals(t);
+  const remaining = t.budget - planned;
+  const days = tripDays(t);
+  const trav = Math.max(1, parseInt(t.travelers) || 1);
+  const pct = t.budget > 0 ? Math.min(100, planned / t.budget * 100) : 0;
+
+  let html = `
+  <div class="card">
+    <div class="grid2">
+      <div class="stat"><div class="label">Budget</div><div class="value">${money(t.budget, t.currency)}</div></div>
+      <div class="stat"><div class="label">Reste</div><div class="value ${remaining < 0 ? 'neg' : 'pos'}">${money(remaining, t.currency)}</div></div>
+      <div class="stat"><div class="label">Prévu</div><div class="value">${money(planned, t.currency)}</div></div>
+      <div class="stat"><div class="label">Dépensé</div><div class="value">${money(actual, t.currency)}</div></div>
+      <div class="stat"><div class="label">Par personne</div><div class="value">${money(planned / trav, t.currency)}</div></div>
+      <div class="stat"><div class="label">Par jour</div><div class="value">${days ? money(planned / days, t.currency) : '—'}</div></div>
+    </div>
+    <div class="progress ${remaining < 0 ? 'over' : ''}"><div style="width:${pct}%"></div></div>
+    <div class="muted" style="margin-top:6px">${Math.round(t.budget > 0 ? planned / t.budget * 100 : 0)} % du budget prévu${remaining < 0 ? ' —⚠️ budget dépassé' : ''}</div>
+  </div>`;
+
+  if(!t.expenses.length){
+    return html + `<div class="empty"><div class="big">💸</div><p>Aucune dépense.<br>Appuyez sur <b>+</b> pour en ajouter une.</p></div>`;
+  }
+
+  // Répartition par catégorie
+  html += `<div class="section-title">Répartition</div><div class="card">`;
+  CATEGORIES.forEach(c => {
+    const sum = t.expenses.filter(e => e.cat === c.id).reduce((s,e) => s + num(e.planned), 0);
+    if(!sum) return;
+    const p = planned > 0 ? sum / planned * 100 : 0;
+    html += `<div class="cat-bar"><div class="row between"><span>${c.emoji} ${c.label}</span><b>${money(sum, t.currency)} · ${Math.round(p)} %</b></div>
+      <div class="progress" style="margin-top:5px"><div style="width:${p}%"></div></div></div>`;
+  });
+  html += `</div>`;
+
+  // Liste des dépenses
+  html += `<div class="section-title">Dépenses</div><div class="card" style="padding:4px 12px">`;
+  t.expenses.forEach(e => {
+    const c = catOf(e.cat);
+    html += `<div class="list-item" onclick="expenseForm('${e.id}')">
+      <div class="emoji">${c.emoji}</div>
+      <div class="grow"><div class="title">${esc(e.label)}</div><div class="muted">${c.label}${e.paid ? ' · ✅ payé' : ''}</div></div>
+      <div class="amount">${money(num(e.planned), t.currency)}${num(e.actual) ? `<small>réel : ${money(num(e.actual), t.currency)}</small>` : ''}</div>
+    </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+/* ---------- Onglet Programme ---------- */
+function renderProgramme(t){
+  if(!t.items.length){
+    return `<div class="empty"><div class="big">🗺️</div><p>Votre programme est vide.<br>Appuyez sur <b>+</b> pour ajouter une étape.</p></div>`;
+  }
+  const items = [...t.items].sort((a,b) => ((a.date||'') + (a.time||'')).localeCompare((b.date||'') + (b.time||'')));
+  const groups = {};
+  items.forEach(i => { (groups[i.date || ''] = groups[i.date || ''] || []).push(i); });
+  let html = '';
+  Object.keys(groups).forEach(date => {
+    let dayLabel = 'Sans date';
+    if(date){
+      const n = t.start ? daysBetween(toDate(t.start), toDate(date)) + 1 : null;
+      dayLabel = (n && n > 0 ? `Jour ${n} · ` : '') + fmtDate(date, {weekday:'long', day:'numeric', month:'long'});
+    }
+    html += `<div class="day-header"><b>${dayLabel}</b></div><div class="card" style="padding:4px 14px">`;
+    groups[date].forEach(i => {
+      html += `<div class="timeline-item" onclick="itemForm('${i.id}')">
+        <div class="time">${esc(i.time || '—')}</div>
+        <div class="grow" style="flex:1; min-width:0">
+          <div class="title" style="font-weight:600">${esc(i.title)}</div>
+          ${i.place ? `<a class="maps-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.place)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 ${esc(i.place)}</a>` : ''}
+          ${i.notes ? `<div class="muted" style="margin-top:3px">${esc(i.notes)}</div>` : ''}
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  return html;
+}
+
+/* ---------- Onglet Checklist ---------- */
+function renderChecklist(t){
+  const done = t.checklist.filter(c => c.done).length;
+  const total = t.checklist.length;
+  let html = `<div class="card">
+    <div class="row between"><b>Préparatifs</b><span class="muted">${done} / ${total}</span></div>
+    <div class="progress"><div style="width:${total ? done / total * 100 : 0}%"></div></div>
+    <form class="add-row" style="margin-top:14px" onsubmit="addCheck(event)">
+      <input name="text" placeholder="Ajouter un élément…" autocomplete="off">
+      <button class="btn small" type="submit">+</button>
+    </form>
+  </div>`;
+  if(total){
+    html += `<div class="card" style="padding:4px 12px">`;
+    t.checklist.forEach(c => {
+      html += `<div class="check-item ${c.done ? 'done' : ''}">
+        <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleCheck('${c.id}')">
+        <span class="txt" onclick="toggleCheck('${c.id}')">${esc(c.text)}</span>
+        <button class="del" onclick="deleteCheck('${c.id}')" aria-label="Supprimer">✕</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  return html;
+}
+
+/* ---------- Onglet Infos ---------- */
+function renderInfos(t){
+  const days = tripDays(t);
+  return `
+  <div class="card hero">
+    <div class="count">${countdown(t) || 'Dates à définir'}</div>
+    <div class="muted">📍 ${esc(t.destination || 'Destination à définir')}</div>
+  </div>
+  <div class="card">
+    <div class="grid2">
+      <div class="stat"><div class="label">Départ</div><div class="value" style="font-size:1rem">${t.start ? fmtDate(t.start) : '—'}</div></div>
+      <div class="stat"><div class="label">Retour</div><div class="value" style="font-size:1rem">${t.end ? fmtDate(t.end) : '—'}</div></div>
+      <div class="stat"><div class="label">Durée</div><div class="value" style="font-size:1rem">${days ? days + ' jour' + (days > 1 ? 's' : '') : '—'}</div></div>
+      <div class="stat"><div class="label">Voyageurs</div><div class="value" style="font-size:1rem">${t.travelers || 1}</div></div>
+    </div>
+    <div style="margin-top:12px"><span class="badge ${t.status}">${STATUSES[t.status]?.label || ''}</span></div>
+  </div>
+  <div class="section-title">Notes</div>
+  <div class="card"><textarea rows="6" placeholder="Idées, contacts, numéros de réservation…" oninput="saveNotes(this.value)">${esc(t.notes || '')}</textarea></div>
+  <button class="btn secondary" onclick="tripForm('${t.id}')">✏️ Modifier le voyage</button>
+  <button class="btn secondary" onclick="duplicateTrip('${t.id}')">📑 Dupliquer (comparer un scénario)</button>
+  <button class="btn danger" onclick="deleteTrip('${t.id}')">🗑️ Supprimer le voyage</button>`;
+}
+
+/* ---------- Navigation ---------- */
+function openTrip(id){ view = {screen:'trip', tripId:id, tab:'budget'}; render(); }
+function goHome(){ view = {screen:'home', tripId:null, tab:'budget'}; render(); }
+function setTab(tab){ view.tab = tab; render(); }
+
+/* ---------- Feuille (bottom sheet) ---------- */
+let sheetSubmit = null;
+function openSheet(title, body, onSubmit, extra){
+  sheetSubmit = onSubmit;
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="handle"></div><h2>${title}</h2>
+    ${onSubmit ? `<form id="sheetForm" onsubmit="submitSheet(event)">${body}<button class="btn" type="submit">Enregistrer</button></form>` : body}
+    ${extra || ''}
+    <button class="btn secondary" onclick="closeSheet()">Annuler</button>`;
+  document.getElementById('backdrop').classList.add('open');
+  sheet.classList.add('open');
+  sheet.scrollTop = 0;
+}
+function closeSheet(){
+  document.getElementById('backdrop').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+  sheetSubmit = null;
+}
+function submitSheet(e){
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+  form.querySelectorAll('input[type=checkbox]').forEach(cb => data[cb.name] = cb.checked);
+  if(sheetSubmit && sheetSubmit(data) !== false){ closeSheet(); save(); render(); }
+}
+
+/* ---------- Voyages ---------- */
+function tripForm(id){
+  const t = id ? state.trips.find(x => x.id === id) : null;
+  const v = t || {name:'', destination:'', start:'', end:'', budget:'', currency:'EUR', travelers:1, status:'idee'};
+  const body = `
+    <label>Nom du voyage *</label><input name="name" required value="${esc(v.name)}" placeholder="Ex. : Road trip en Italie">
+    <label>Destination</label><input name="destination" value="${esc(v.destination)}" placeholder="Ex. : Rome, Florence, Naples">
+    <div class="grid2">
+      <div><label>Départ</label><input type="date" name="start" value="${esc(v.start)}"></div>
+      <div><label>Retour</label><input type="date" name="end" value="${esc(v.end)}"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Budget total</label><input name="budget" inputmode="decimal" value="${esc(v.budget)}" placeholder="0"></div>
+      <div><label>Devise</label><select name="currency">${CURRENCIES.map(c => `<option ${c === v.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2">
+      <div><label>Voyageurs</label><input type="number" name="travelers" min="1" inputmode="numeric" value="${esc(v.travelers)}"></div>
+      <div><label>Statut</label><select name="status">${Object.entries(STATUSES).map(([k,s]) => `<option value="${k}" ${k === v.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
+    </div>`;
+  openSheet(t ? 'Modifier le voyage' : 'Nouveau voyage', body, data => {
+    if(data.start && data.end && data.end < data.start){ toast('⚠️ Le retour est avant le départ'); return false; }
+    const fields = {
+      name:data.name.trim(), destination:data.destination.trim(), start:data.start, end:data.end,
+      budget:num(data.budget), currency:data.currency, travelers:Math.max(1, parseInt(data.travelers) || 1), status:data.status
+    };
+    if(t){ Object.assign(t, fields); toast('Voyage modifié'); }
+    else {
+      const nt = {id:uid(), ...fields, notes:'', expenses:[], items:[],
+        checklist:DEFAULT_CHECKLIST.map(text => ({id:uid(), text, done:false}))};
+      state.trips.push(nt);
+      view = {screen:'trip', tripId:nt.id, tab:'budget'};
+      toast('Voyage créé✈️');
+    }
+  });
+}
+function duplicateTrip(id){
+  const t = state.trips.find(x => x.id === id);
+  const copy = JSON.parse(JSON.stringify(t));
+  copy.id = uid(); copy.name = t.name + ' (copie)';
+  copy.expenses.forEach(e => e.id = uid());
+  copy.items.forEach(i => i.id = uid());
+  copy.checklist.forEach(c => c.id = uid());
+  state.trips.push(copy); save();
+  view = {screen:'trip', tripId:copy.id, tab:'budget'}; render();
+  toast('Voyage dupliqué');
+}
+function deleteTrip(id){
+  if(!confirm('Supprimer définitivement ce voyage ?')) return;
+  state.trips = state.trips.filter(x => x.id !== id); save(); goHome();
+  toast('Voyage supprimé');
+}
+let notesTimer;
+function saveNotes(val){
+  const t = getTrip(); if(!t) return;
+  t.notes = val; clearTimeout(notesTimer); notesTimer = setTimeout(save, 400);
+}
+
+/* ---------- Dépenses ---------- */
+function expenseForm(id){
+  const t = getTrip();
+  const e = id ? t.expenses.find(x => x.id === id) : null;
+  const v = e || {label:'', cat:'transport', planned:'', actual:'', paid:false};
+  const body = `
+    <label>Intitulé *</label><input name="label" required value="${esc(v.label)}" placeholder="Ex. : Billets d'avion">
+    <label>Catégorie</label><select name="cat">${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === v.cat ? 'selected' : ''}>${c.emoji} ${c.label}</option>`).join('')}</select>
+    <div class="grid2">
+      <div><label>Montant prévu (${t.currency})</label><input name="planned" inputmode="decimal" value="${esc(v.planned)}" placeholder="0"></div>
+      <div><label>Montant réel</label><input name="actual" inputmode="decimal" value="${esc(v.actual)}" placeholder="0"></div>
+    </div>
+    <div class="toggle-row"><input type="checkbox" id="paid" name="paid" ${v.paid ? 'checked' : ''}><label for="paid">Déjà payé</label></div>`;
+  const extra = e ? `<button class="btn danger" onclick="deleteExpense('${e.id}')">🗑️ Supprimer</button>` : '';
+  openSheet(e ? 'Modifier la dépense' : 'Nouvelle dépense', body, data => {
+    const fields = {label:data.label.trim(), cat:data.cat, planned:num(data.planned), actual:num(data.actual), paid:!!data.paid};
+    if(e) Object.assign(e, fields); else t.expenses.push({id:uid(), ...fields});
+    toast(e ? 'Dépense modifiée' : 'Dépense ajoutée');
+  }, extra);
+}
+function deleteExpense(id){
+  const t = getTrip();
+  t.expenses = t.expenses.filter(x => x.id !== id);
+  save(); closeSheet(); render(); toast('Dépense supprimée');
+}
+
+/* ---------- Programme ---------- */
+function itemForm(id){
+  const t = getTrip();
+  const i = id ? t.items.find(x => x.id === id) : null;
+  const v = i || {date:t.start || '', time:'', title:'', place:'', notes:''};
+  const body = `
+    <label>Activité *</label><input name="title" required value="${esc(v.title)}" placeholder="Ex. : Visite du Colisée">
+    <div class="grid2">
+      <div><label>Date</label><input type="date" name="date" value="${esc(v.date)}" ${t.start ? `min="${t.start}"` : ''} ${t.end ? `max="${t.end}"` : ''}></div>
+      <div><label>Heure</label><input type="time" name="time" value="${esc(v.time)}"></div>
+    </div>
+    <label>Lieu / adresse</label><input name="place" value="${esc(v.place)}" placeholder="Ex. : Piazza del Colosseo, Rome">
+    <label>Notes</label><textarea name="notes" rows="3" placeholder="Réservation, prix, conseils…">${esc(v.notes)}</textarea>`;
+  const extra = i ? `<button class="btn danger" onclick="deleteItem('${i.id}')">🗑️ Supprimer</button>` : '';
+  openSheet(i ? 'Modifier l\'étape' : 'Nouvelle étape', body, data => {
+    const fields = {title:data.title.trim(), date:data.date, time:data.time, place:data.place.trim(), notes:data.notes.trim()};
+    if(i) Object.assign(i, fields); else t.items.push({id:uid(), ...fields});
+    toast(i ? 'Étape modifiée' : 'Étape ajoutée');
+  }, extra);
+}
+function deleteItem(id){
+  const t = getTrip();
+  t.items = t.items.filter(x => x.id !== id);
+  save(); closeSheet(); render(); toast('Étape supprimée');
+}
+
+/* ---------- Checklist ---------- */
+function addCheck(e){
+  e.preventDefault();
+  const text = e.target.text.value.trim(); if(!text) return;
+  getTrip().checklist.push({id:uid(), text, done:false});
+  save(); render();
+  const input = document.querySelector('.add-row input'); if(input) input.focus();
+}
+function toggleCheck(id){
+  const c = getTrip().checklist.find(x => x.id === id);
+  if(c){ c.done = !c.done; save(); render(); }
+}
+function deleteCheck(id){
+  const t = getTrip(); t.checklist = t.checklist.filter(x => x.id !== id); save(); render();
+}
+
+/* ---------- Menu, sauvegarde ---------- */
+function openMenu(){
+  openSheet('Menu', `<div class="menu-list">
+    <button onclick="exportData()">📤 Exporter mes données (sauvegarde)</button>
+    <button onclick="document.getElementById('importFile').click()">📥 Importer une sauvegarde</button>
+    <button onclick="showInstallHelp()">📲 Installer Endeis sur mon téléphone</button>
+  </div>`);
+}
+async function exportData(){
+  const json = JSON.stringify(state, null, 2);
+  const name = `endeis-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;
+  try {
+    const file = new File([json], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'Sauvegarde Endeis'});
+      closeSheet(); return;
+    }
+  } catch(err){ if(err && err.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], {type:'application/json'}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  closeSheet(); toast('Sauvegarde exportée');
+}
+function importData(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if(!d || !Array.isArray(d.trips)) throw new Error();
+      if(!confirm('Remplacer vos données actuelles par cette sauvegarde ?')) return;
+      d.trips.forEach(t => { t.expenses = t.expenses || []; t.items = t.items || []; t.checklist = t.checklist || []; });
+      state = d; save(); closeSheet(); goHome(); toast('Données importées');
+    } catch(err){ toast('⚠️ Fichier invalide'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function showInstallHelp(){
+  openSheet('Installer Endeis', `
+    <p><b>📱 iPhone (Safari)</b><br>Appuyez sur le bouton <b>Partager</b> ⬆️, puis sur <b>« Sur l'écran d'accueil »</b>.</p>
+    <p><b>🤖 Android (Chrome)</b><br>Appuyez sur le menu <b>⋮</b>, puis sur <b>« Ajouter à l'écran d'accueil »</b> ou <b>« Installer l'application »</b>.</p>
+    <p class="muted">Endeis s'ouvrira alors en plein écran, comme une vraie application. Vos données restent sur votre téléphone : pensez à exporter une sauvegarde de temps en temps.</p>`);
+}
+
+/* ---------- Icône & manifeste (écran d'accueil) ---------- */
+(function setupPWA(){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f766e"/><text x="50%" y="56%" font-size="300" text-anchor="middle" dominant-baseline="middle">🧭</text></svg>`;
+  const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  const fav = document.createElement('link'); fav.rel = 'icon'; fav.href = iconUrl; document.head.appendChild(fav);
+  const apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = iconUrl; document.head.appendChild(apple);
+  try {
+    const manifest = {
+      name:'Endeis', short_name:'Endeis', description:'Budget et planification de voyages',
+      start_url:location.href, display:'standalone', background_color:'#0f766e', theme_color:'#0f766e',
+      icons:[{src:iconUrl, sizes:'512x512', type:'image/svg+xml', purpose:'any'}]
+    };
+    const link = document.createElement('link'); link.rel = 'manifest';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'}));
+    document.head.appendChild(link);
+  } catch(e){}
+})();
+
+render();
+</script>
+</body>
+</html>
